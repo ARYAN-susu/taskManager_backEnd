@@ -22,7 +22,11 @@ if env_file.exists():
     for line in env_file.read_text().splitlines():
         if '=' in line and not line.strip().startswith('#'):
             key, value = line.split('=', 1)
-            os.environ.setdefault(key.strip(), value.strip())
+            value = value.strip()
+            # .env values may be wrapped in matching single or double quotes.
+            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):
+                value = value[1:-1]
+            os.environ.setdefault(key.strip(), value)
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -36,7 +40,10 @@ SECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+# Development only: accept requests from any host so other devices on the
+# (mobile hotspot) network can reach this server via its LAN IP.
+# Restrict this to explicit hostnames/IPs before any production deployment.
+ALLOWED_HOSTS = ['*']
 
 
 # Application definition
@@ -51,12 +58,14 @@ INSTALLED_APPS = [
     # Third-party apps
     'rest_framework',
     'rest_framework_simplejwt',
+    'corsheaders',
     # Local apps
     'accounts',
 ]
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
+    'corsheaders.middleware.CorsMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
@@ -90,14 +99,15 @@ WSGI_APPLICATION = 'config.wsgi.application'
 # https://docs.djangoproject.com/en/5.1/ref/settings/#databases
 
 DATABASES = {
-    'default':{
-       'ENGINE': 'django.db.backends.postgresql',
-       'NAME': 'db_trello',
-       'USER': 'postgres',
-       'PASSWORD': os.environ.get('DB_PASSWORD'),
-       'HOST': 'localhost',
-       'PORT': '5432',
-   }
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.environ.get('DB_NAME'),
+        'USER': os.environ.get('DB_USER'),
+        'PASSWORD': os.environ.get('DB_PASSWORD'),
+        'HOST': os.environ.get('DB_HOST'),
+        'PORT': os.environ.get('DB_PORT', '5432'),
+
+    }
 }
 
 
@@ -151,3 +161,19 @@ REST_FRAMEWORK = {
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
 }
+
+# Allow the frontend running on another device/browser origin to call this API.
+# Development only - replace with CORS_ALLOWED_ORIGINS listing your frontend
+# URLs (e.g. http://10.247.84.178:3000) before going to production.
+CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
