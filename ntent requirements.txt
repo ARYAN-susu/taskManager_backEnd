@@ -1,0 +1,92 @@
+[1mdiff --git a/backend/config/settings.py b/backend/config/settings.py[m
+[1mindex e40e884..1ac7e6b 100644[m
+[1m--- a/backend/config/settings.py[m
+[1m+++ b/backend/config/settings.py[m
+[36m@@ -22,7 +22,11 @@[m [mif env_file.exists():[m
+     for line in env_file.read_text().splitlines():[m
+         if '=' in line and not line.strip().startswith('#'):[m
+             key, value = line.split('=', 1)[m
+[31m-            os.environ.setdefault(key.strip(), value.strip())[m
+[32m+[m[32m            value = value.strip()[m
+[32m+[m[32m            # .env values may be wrapped in matching single or double quotes.[m
+[32m+[m[32m            if len(value) >= 2 and value[0] == value[-1] and value[0] in ('"', "'"):[m
+[32m+[m[32m                value = value[1:-1][m
+[32m+[m[32m            os.environ.setdefault(key.strip(), value)[m
+ [m
+ # Build paths inside the project like this: BASE_DIR / 'subdir'.[m
+ BASE_DIR = Path(__file__).resolve().parent.parent[m
+[36m@@ -36,7 +40,10 @@[m [mSECRET_KEY = os.environ.get('DJANGO_SECRET_KEY')[m
+ # SECURITY WARNING: don't run with debug turned on in production![m
+ DEBUG = True[m
+ [m
+[31m-ALLOWED_HOSTS = [][m
+[32m+[m[32m# Development only: accept requests from any host so other devices on the[m
+[32m+[m[32m# (mobile hotspot) network can reach this server via its LAN IP.[m
+[32m+[m[32m# Restrict this to explicit hostnames/IPs before any production deployment.[m
+[32m+[m[32mALLOWED_HOSTS = ['*'][m
+ [m
+ [m
+ # Application definition[m
+[36m@@ -51,12 +58,14 @@[m [mINSTALLED_APPS = [[m
+     # Third-party apps[m
+     'rest_framework',[m
+     'rest_framework_simplejwt',[m
+[32m+[m[32m    'corsheaders',[m
+     # Local apps[m
+     'accounts',[m
+ ][m
+ [m
+ MIDDLEWARE = [[m
+     'django.middleware.security.SecurityMiddleware',[m
+[32m+[m[32m    'corsheaders.middleware.CorsMiddleware',[m
+     'django.contrib.sessions.middleware.SessionMiddleware',[m
+     'django.middleware.common.CommonMiddleware',[m
+     'django.middleware.csrf.CsrfViewMiddleware',[m
+[36m@@ -90,14 +99,15 @@[m [mWSGI_APPLICATION = 'config.wsgi.application'[m
+ # https://docs.djangoproject.com/en/5.1/ref/settings/#databases[m
+ [m
+ DATABASES = {[m
+[31m-    'default':{[m
+[31m-       'ENGINE': 'django.db.backends.postgresql',[m
+[31m-       'NAME': 'db_trello',[m
+[31m-       'USER': 'postgres',[m
+[31m-       'PASSWORD': os.environ.get('DB_PASSWORD'),[m
+[31m-       'HOST': 'localhost',[m
+[31m-       'PORT': '5432',[m
+[31m-   }[m
+[32m+[m[32m    'default': {[m
+[32m+[m[32m        'ENGINE': 'django.db.backends.postgresql',[m
+[32m+[m[32m        'NAME': os.environ.get('DB_NAME'),[m
+[32m+[m[32m        'USER': os.environ.get('DB_USER'),[m
+[32m+[m[32m        'PASSWORD': os.environ.get('DB_PASSWORD'),[m
+[32m+[m[32m        'HOST': os.environ.get('DB_HOST'),[m
+[32m+[m[32m        'PORT': os.environ.get('DB_PORT', '5432'),[m
+[32m+[m
+[32m+[m[32m    }[m
+ }[m
+ [m
+ [m
+[36m@@ -150,4 +160,20 @@[m [mREST_FRAMEWORK = {[m
+     'DEFAULT_AUTHENTICATION_CLASSES': [[m
+         'rest_framework_simplejwt.authentication.JWTAuthentication',[m
+     ],[m
+[31m-}[m
+\ No newline at end of file[m
+[32m+[m[32m}[m
+[32m+[m
+[32m+[m[32m# Allow the frontend running on another device/browser origin to call this API.[m
+[32m+[m[32m# Development only - replace with CORS_ALLOWED_ORIGINS listing your frontend[m
+[32m+[m[32m# URLs (e.g. http://10.247.84.178:3000) before going to production.[m
+[32m+[m[32mCORS_ALLOW_ALL_ORIGINS = True[m
+[32m+[m[32mCORS_ALLOW_HEADERS = [[m
+[32m+[m[32m    'accept',[m
+[32m+[m[32m    'accept-encoding',[m
+[32m+[m[32m    'authorization',[m
+[32m+[m[32m    'content-type',[m
+[32m+[m[32m    'dnt',[m
+[32m+[m[32m    'origin',[m
+[32m+[m[32m    'user-agent',[m
+[32m+[m[32m    'x-csrftoken',[m
+[32m+[m[32m    'x-requested-with',[m
+[32m+[m[32m][m
+\ No newline at end of file[m
